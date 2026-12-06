@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório Lab 7 – Compressão de vídeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: relatório técnico de laboratório, sóbrio e exato.
+   IDEA: folha de dados de engenharia: faixa de título, painéis precisos, figuras numeradas.
+   PICTURE: o gráfico de PSNR dos cinco codecs nos três trechos abre o relatório.
+   COLOUR and TYPE: cobalto #1240e0, branco, tinta escura; Space Grotesk nos títulos, Inter no texto.
+   LAYOUT: coluna de leitura de 860px, figuras até 1100px, tabelas com números à direita. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#14161c,#e7eaf3);--mut:light-dark(#4b5263,#a9b0c2);--rule:light-dark(#dde2ee,#262c3d);--zone:light-dark(#eef2ff,#131a2e);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,Arial,sans-serif;line-height:1.15;text-wrap:balance}
+h2{font-size:30px;margin:56px 0 12px;padding-top:12px;border-top:2px solid var(--ink)}
+h3{font-size:20px;margin:32px 0 8px}
+p,li{max-width:72ch}a{color:var(--co2)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.txt{max-width:860px}
+figure{margin:24px 0 32px}figure img,figure video{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#fff}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:90ch}figcaption b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:12px 0 8px}
+th{font-weight:600;text-align:right;border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
+td{text-align:right;border-bottom:1px solid var(--rule);padding:7px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.cap{font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.note{background:var(--zone);border-left:4px solid var(--co);padding:14px 18px;margin:18px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.q{border-top:1px solid var(--rule);padding:18px 0}.q h3{margin-top:0}
+code{font-size:14px;background:var(--zone);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--zone);padding:14px;overflow-x:auto;font-size:13.5px}
+nav.scroll{display:flex;gap:18px;padding:12px 0;font-size:14.5px;border-bottom:1px solid var(--rule)}nav.scroll a{flex:none;text-decoration:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+@media(max-width:700px){.grid3{grid-template-columns:1fr}h2{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:var(--co);color:#fff;padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.strip h1{font-size:clamp(30px,4.6vw,50px);margin:6px 0 14px;max-width:22ch}
+.strip p{margin:0;color:#dfe6ff;max-width:80ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:20px;font-size:14.5px;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:28px 0 8px}
+.kpi{background:var(--bg);padding:16px 18px}.kpi b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 "Space Grotesk",Inter,sans-serif;color:var(--co2)}.kpi span{font-size:14px;color:var(--mut)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="strip"><div class="wrap">
+<p>UFABC · ESIF001 Codificação de Sinais Multimídia · Laboratório 7 · Profs. Mário Minami e Celso Kurashima</p>
+<h1>Quadros I, P e B em H.261, H.263, H.264 e H.265: análise de compressão de vídeo</h1>
+<p>Relatório do experimento com três trechos de vídeo gravados pelo grupo, com movimento lento, médio e rápido.</p>
+<div class="meta"><span>Integrantes: (preencher)</span><span>Entrega: 10/12/2026</span><span>Repositório: (link do GitHub)</span></div>
+</div></header>
+
+<div class="wrap">
+<nav class="scroll" aria-label="Seções">
+<a href="#resumo">Resumo</a><a href="#intro">1. Introdução</a><a href="#metodo">2. Método</a><a href="#trechos">3. Trechos</a><a href="#resultados">4. Resultados</a><a href="#visual">5. Análise visual</a><a href="#perguntas">6. Perguntas</a><a href="#limites">7. Limitações</a><a href="#conclusao">8. Conclusões</a><a href="#arquivos">Arquivos</a>
+</nav>
+
+<section id="resumo" class="txt">
+<h2>Resumo</h2>
+<p>Nos três trechos, a qualidade e a eficiência subiram a cada geração de codificador. A 400 kbit/s, o <b>H.265 ficou de 5,2 a 6,9 dB acima do H.261</b> no PSNR, mesmo com H.261 e H.263 gastando de 61% a 72% mais bits do que o alvo. Com quantizador constante, o H.265 gerou arquivos de 2,6 a 3,4 vezes menores. A principal razão é a estrutura do GOP: com um quadro I a cada 12, H.261 e H.263 gastam de 30% a 43% dos bits em quadros I, contra 11% a 17% do H.264 e do H.265, que ainda usam quadros B de 0,1 a 0,6 kB.</p>
+</section>
+<div class="kpis">
+<div class="kpi"><b>+5,2 a +6,9 dB</b><span>PSNR do H.265 sobre o H.261 a 400 kbit/s</span></div>
+<div class="kpi"><b>2,6× a 3,4×</b><span>arquivo menor (H.265 × H.261) com QP constante</span></div>
+<div class="kpi"><b>30–43% → 11–17%</b><span>bits gastos em quadros I (GOP 12 × GOP 60)</span></div>
+<div class="kpi"><b>+61% a +72%</b><span>excesso de taxa do H.261 e do H.263 sobre o alvo</span></div>
+</div>
+<figure>
+<img src="figuras/f2_psnr_400.png" alt="Gráfico de pontos do PSNR médio a 400 kbit/s para os cinco codecs nos três trechos">
+<figcaption><b>Figura 1.</b> PSNR médio da luminância a 400 kbit/s, por codec e trecho. Cada linha horizontal liga os três trechos de um codec.</figcaption>
+</figure>
+
+<section id="intro" class="txt">
+<h2>1. Introdução</h2>
+<p>Um vídeo CIF (352×288, 4:2:0, 30 quadros/s) sem compressão ocupa cerca de 36 Mbit/s. Para transmiti-lo a 400 kbit/s é preciso reduzi-lo cerca de 90 vezes. Os codificadores híbridos fazem isso combinando transformada (DCT) com predição temporal, usando três tipos de quadro:</p>
+<ul>
+<li><b>I (intra):</b> codificado sozinho, como uma imagem. É o mais caro e serve de ponto de acesso e de recomeço.</li>
+<li><b>P (preditivo):</b> codifica a diferença em relação a um quadro anterior, com vetores de movimento.</li>
+<li><b>B (bipredito):</b> usa um quadro anterior e um posterior como referência. É o mais barato.</li>
+</ul>
+<p>Comparamos quatro gerações da ITU-T: <b>H.261</b> (1988) e <b>H.263</b> (1996), que usam só quadros I e P com GOP fixo, e <b>H.264</b> (2003) e <b>H.265</b> (2013), com GOP adaptativo e quadros B. O H.264 foi testado nos perfis Baseline (sem B) e Main (com B).</p>
+<p><b>Objetivos:</b> analisar vídeos gravados e codificados; usar o FFmpeg para extrair os quadros I, P e B; e analisar as diferenças de conteúdo e o impacto de cada tipo de quadro no tamanho total.</p>
+</section>
+
+<section id="metodo" class="txt">
+<h2>2. Método</h2>
+<p>Seguimos o notebook do roteiro (<code>notebooks/lab7_roteiro_completo.ipynb</code>). Para cada trecho:</p>
+<ol>
+<li><b>Referência sem perdas (Y4M).</b> Desentrelaçamento (<code>yadif</code>), recorte para 4:3, redução para CIF 352×288 com Lanczos e 4 s de duração. Os cinco codificadores recebem exatamente os mesmos quadros, e a mesma referência serve para o PSNR.</li>
+<li><b>Codificação em lote.</b> Cinco codificadores × dois controles de taxa: taxa alvo de 400 kbit/s e quantizador constante.</li>
+<li><b>Tipos e tamanhos de quadro</b> com <code>ffprobe</code>. No H.261, o tipo vem do arquivo <code>vstats</code> do codificador, porque o decodificador marca todos os quadros como P.</li>
+<li><b>PSNR</b> da luminância contra a referência (filtro <code>psnr</code> do FFmpeg), médio, mínimo e quadro a quadro.</li>
+<li><b>Movimento</b> pelo fluxo óptico de Farnebäck (OpenCV) e pela diferença absoluta média entre quadros (MAD).</li>
+</ol>
+<div class="scroll"><table>
+<caption class="cap" style="caption-side:bottom;text-align:left">Tabela 1. Parâmetros de codificação.</caption>
+<tr><th>Codec</th><th>Implementação</th><th>GOP</th><th>Quadros B</th><th>Taxa alvo</th><th>QP constante</th></tr>
+<tr><td>H.261</td><td>FFmpeg h261 (.avi)</td><td>fixo, 12</td><td>não</td><td>400 kbit/s</td><td>qscale 8</td></tr>
+<tr><td>H.263</td><td>FFmpeg h263 (.3gp)</td><td>fixo, 12</td><td>não</td><td>400 kbit/s</td><td>qscale 8</td></tr>
+<tr><td>H.264 Baseline</td><td>libx264</td><td>adaptativo, até 60</td><td>não</td><td>400 kbit/s</td><td>QP 28</td></tr>
+<tr><td>H.264 Main</td><td>libx264</td><td>adaptativo, até 60</td><td>2</td><td>400 kbit/s</td><td>QP 28</td></tr>
+<tr><td>H.265</td><td>libx265 (Main)</td><td>adaptativo, até 60</td><td>2</td><td>400 kbit/s</td><td>QP 28</td></tr>
+</table></div>
+<div class="note"><b>Duas correções em relação à primeira execução no Colab.</b> (1) Com <code>-ss</code> antes de <code>-i</code>, o arquivo .MTS do V1 gerava cerca de 34 quadros repetidos (1 s parado) no início de cada trecho, o que inflava o PSNR e a compressão. Passamos o <code>-ss</code> para depois do <code>-i</code>. (2) O .MTS tem pixel não quadrado (1440×1080 exibido em 16:9). O recorte 4:3 passou a considerar o <code>sar</code>, e a imagem deixou de ficar espremida. Os trechos do V1 deste relatório usam as duas correções. O trecho do V2 (.mp4 de celular) não tinha esses problemas e vem da execução no Colab.</div>
+</section>
+
+<section id="trechos">
+<div class="txt">
+<h2>3. Os três trechos e o movimento</h2>
+<p>Usamos dois vídeos: <b>V1</b>, gravado no laboratório com câmera AVCHD fixa (1440×1080 entrelaçado, 29,97 quadros/s), e <b>V2</b>, gravado num corredor com celular e enviado pelo WhatsApp (848×478, 30 quadros/s). Do V1 tiramos o trecho lento (00:00:01) e o rápido (00:00:35), que encontramos varrendo o fluxo óptico do vídeo inteiro. O V2 deu o trecho médio.</p>
+</div>
+<div class="grid3">
+<figure style="margin:8px 0"><img src="figuras/quadro_lento.png" alt="Trecho lento: conversa em laboratório, câmera parada"><figcaption><b>Lento</b> · V1, 00:00:01, conversa com pouca gesticulação.</figcaption></figure>
+<figure style="margin:8px 0"><img src="figuras/quadro_medio.png" alt="Trecho médio: duas pessoas em pé num corredor"><figcaption><b>Médio</b> · V2, 00:00:01, corredor, câmera de celular.</figcaption></figure>
+<figure style="margin:8px 0"><img src="figuras/quadro_rapido.png" alt="Trecho rápido: mesma conversa com gestos e movimentos de cabeça"><figcaption><b>Rápido</b> · V1, 00:00:35, gestos e cabeças virando.</figcaption></figure>
+</div>
+<p class="cap">Figura 2. Um quadro de cada trecho, já na referência CIF.</p>
+<figure>
+<img src="figuras/f1_movimento.png" alt="Barras do fluxo óptico médio e do MAD nos três trechos">
+<figcaption><b>Figura 3.</b> Movimento medido em cada trecho. O fluxo óptico ordena os trechos como lento, médio e rápido. O MAD do V2 é menor que o do lento provavelmente porque a imagem do V2 é mais lisa e tem menos ruído, e o MAD mede também textura e ruído, não só movimento.</figcaption>
+</figure>
+<div class="scroll txt"><table>
+<caption class="cap" style="caption-side:bottom;text-align:left">Tabela 2. Quantificação do movimento (4 s por trecho).</caption>
+<tr><th>Trecho</th><th>Quadros</th><th>Fluxo médio (px/quadro)</th><th>Fluxo p95 (px/quadro)</th><th>MAD</th></tr>
+<tr><td>Lento (V1, 0:01)</td><td>120</td><td>0,25</td><td>0,64</td><td>2,79</td></tr>
+<tr><td>Médio (V2, 0:01)</td><td>121</td><td>0,46</td><td>1,65</td><td>2,25</td></tr>
+<tr><td>Rápido (V1, 0:35)</td><td>120</td><td>0,78</td><td>1,18</td><td>7,17</td></tr>
+</table></div>
+</section>
+
+<section id="resultados">
+<div class="txt"><h2>4. Resultados</h2>
+<h3>4.1 Taxa alvo de 400 kbit/s</h3>
+<p>O PSNR sobe em todos os trechos na ordem H.261 &lt; H.263 &lt; H.264 Baseline &lt; H.264 Main &lt; H.265 (Figura 1). Só H.264 e H.265 respeitaram o alvo. H.261 e H.263 usaram de 645 a 689 kbit/s (Figura 4).</p></div>
+<div class="scroll"><table>
+<caption class="cap" style="caption-side:bottom;text-align:left">Tabela 3. Taxa alvo de 400 kbit/s: PSNR médio e mínimo (dB) e taxa efetiva (kbit/s).</caption>
+<tr><th>Codec</th><th>Lento PSNR</th><th>Lento mín.</th><th>Lento taxa</th><th>Médio PSNR</th><th>Médio mín.</th><th>Médio taxa</th><th>Rápido PSNR</th><th>Rápido mín.</th><th>Rápido taxa</th></tr>
+<tr><td>H.261</td><td>32,44</td><td>30,34</td><td>662</td><td>38,50</td><td>35,26</td><td>645</td><td>30,91</td><td>29,18</td><td>666</td></tr>
+<tr><td>H.263</td><td>34,40</td><td>32,55</td><td>689</td><td>40,44</td><td>37,72</td><td>651</td><td>33,03</td><td>31,26</td><td>674</td></tr>
+<tr><td>H.264 Baseline</td><td>36,16</td><td>33,15</td><td>366</td><td>41,72</td><td>37,65</td><td>412</td><td>35,34</td><td>32,34</td><td>374</td></tr>
+<tr><td>H.264 Main</td><td>37,68</td><td>34,20</td><td>344</td><td>42,65</td><td>38,65</td><td>398</td><td>36,80</td><td>33,25</td><td>350</td></tr>
+<tr><td><b>H.265</b></td><td><b>39,01</b></td><td>36,79</td><td>368</td><td><b>43,65</b></td><td>40,63</td><td>408</td><td><b>37,77</b></td><td>35,79</td><td>366</td></tr>
+</table></div>
+<figure>
+<img src="figuras/f3_taxa_efetiva.png" alt="Barras da taxa efetiva de cada codec com linha do alvo de 400 kbit/s">
+<figcaption><b>Figura 4.</b> Taxa efetiva com alvo de 400 kbit/s (linha tracejada). O número acima de cada grupo é a média dos três trechos.</figcaption>
+</figure>
+
+<div class="txt"><h3>4.2 Quantizador constante</h3>
+<p>Com QP fixo, cada codec gasta os bits de que precisa. O H.265 produziu os menores arquivos nos três trechos e, ainda assim, PSNR igual ou maior que o dos outros (Tabela 4).</p></div>
+<figure>
+<img src="figuras/f4_razao_qp.png" alt="Barras da razão de compressão com QP constante por codec e trecho">
+<figcaption><b>Figura 5.</b> Razão de compressão (tamanho sem compressão ÷ tamanho do arquivo) com QP constante.</figcaption>
+</figure>
+<div class="scroll"><table>
+<caption class="cap" style="caption-side:bottom;text-align:left">Tabela 4. QP constante: taxa resultante (kbit/s) e PSNR médio (dB). QP 8 no H.261/H.263 e QP 28 no H.264/H.265 estão em escalas diferentes.</caption>
+<tr><th>Codec</th><th>Lento taxa</th><th>Lento PSNR</th><th>Médio taxa</th><th>Médio PSNR</th><th>Rápido taxa</th><th>Rápido PSNR</th></tr>
+<tr><td>H.261</td><td>887</td><td>34,74</td><td>523</td><td>37,80</td><td>1180</td><td>34,53</td></tr>
+<tr><td>H.263</td><td>723</td><td>35,12</td><td>405</td><td>38,39</td><td>902</td><td>35,07</td></tr>
+<tr><td>H.264 Baseline</td><td>502</td><td>37,33</td><td>296</td><td>40,76</td><td>640</td><td>37,31</td></tr>
+<tr><td>H.264 Main</td><td>303</td><td>37,15</td><td>237</td><td>40,81</td><td>411</td><td>37,02</td></tr>
+<tr><td><b>H.265</b></td><td><b>263</b></td><td>37,89</td><td><b>205</b></td><td>40,77</td><td><b>351</b></td><td>37,72</td></tr>
+</table></div>
+
+<div class="txt"><h3>4.3 Quadros I, P e B</h3>
+<p>O GOP explica boa parte da diferença. H.261 e H.263 inserem 10 ou 11 quadros I em 4 s e gastam de 30% a 43% dos bits neles. H.264 e H.265 usam 2 ou 3 quadros I (só nos quadros 0, 60 e 120) e nenhum quadro I extra por detecção de cena, porque os trechos não têm cortes.</p></div>
+<figure>
+<img src="figuras/f5_bits_por_tipo.png" alt="Barras empilhadas da fração dos bits em quadros I, P e B por codec e trecho">
+<figcaption><b>Figura 6.</b> Fração dos bits em cada tipo de quadro, a 400 kbit/s.</figcaption>
+</figure>
+<div class="scroll"><table>
+<caption class="cap" style="caption-side:bottom;text-align:left">Tabela 5. Tamanho médio por tipo de quadro a 400 kbit/s (kB). Traço = o codec não usa esse tipo.</caption>
+<tr><th>Codec</th><th>Lento I</th><th>Lento P</th><th>Lento B</th><th>Médio I</th><th>Médio P</th><th>Médio B</th><th>Rápido I</th><th>Rápido P</th><th>Rápido B</th></tr>
+<tr><td>H.261</td><td>12,14</td><td>1,91</td><td>–</td><td>10,10</td><td>1,94</td><td>–</td><td>10,01</td><td>2,12</td><td>–</td></tr>
+<tr><td>H.263</td><td>14,77</td><td>1,79</td><td>–</td><td>11,29</td><td>1,86</td><td>–</td><td>12,28</td><td>1,95</td><td>–</td></tr>
+<tr><td>H.264 Baseline</td><td>11,99</td><td>1,35</td><td>–</td><td>7,75</td><td>1,56</td><td>–</td><td>11,25</td><td>1,40</td><td>–</td></tr>
+<tr><td>H.264 Main</td><td>14,83</td><td>2,96</td><td>0,21</td><td>8,85</td><td>2,83</td><td>0,57</td><td>14,00</td><td>2,91</td><td>0,30</td></tr>
+<tr><td>H.265</td><td>13,25</td><td>3,54</td><td>0,11</td><td>7,56</td><td>3,49</td><td>0,44</td><td>12,48</td><td>3,55</td><td>0,16</td></tr>
+</table></div>
+<figure>
+<img src="figuras/f6a_linha_tempo_lento.png" alt="Tamanho e tipo de cada quadro no trecho lento">
+<figcaption><b>Figura 7a.</b> Linha do tempo do trecho lento: tamanho de cada quadro, colorido pelo tipo (I escuro, P azul, B claro).</figcaption>
+</figure>
+<figure>
+<img src="figuras/f6b_linha_tempo_rapido.png" alt="Tamanho e tipo de cada quadro no trecho rápido">
+<figcaption><b>Figura 7b.</b> Linha do tempo do trecho rápido. Os quadros P e B são maiores que no trecho lento.</figcaption>
+</figure>
+<figure>
+<img src="figuras/v2_linha_tempo.png" alt="Tamanho e tipo de cada quadro no trecho médio, gerado no Colab">
+<figcaption><b>Figura 7c.</b> Linha do tempo do trecho médio (V2), gerada pela Célula 8 do notebook no Colab (I vermelho, P azul, B verde).</figcaption>
+</figure>
+
+<div class="txt"><h3>4.4 Tempo de codificação</h3>
+<p>No Colab, para 4 s de vídeo, o tempo médio das duas codificações foi de 0,26 a 0,29 s no H.261, 0,29 a 0,34 s no H.263, 0,72 a 1,05 s no H.264 Baseline, 1,32 a 1,38 s no H.264 Main e 1,90 a 2,69 s no H.265. Ou seja, o H.265 levou de 7 a 9 vezes mais tempo que o H.261. Os valores vêm de uma única execução e são aproximados.</p></div>
+</section>
+
+<section id="visual">
+<div class="txt"><h2>5. Análise visual</h2>
+<p>As figuras abaixo seguem os Passos 1 a 4 do roteiro. As dos trechos lento e rápido foram geradas com <code>codigo/visual.py</code>. Para o trecho médio, usamos a grade de quadros do notebook do V2, porque o arquivo original do V2 é maior que o limite de download que tínhamos.</p>
+<h3>Passo 1. Referência × codificado</h3></div>
+<figure><img src="figuras/v1_passo1_lento.png" alt="Quadro 50 do trecho lento na referência e nos cinco codecs"><figcaption><b>Figura 8a.</b> Trecho lento, quadro 50, nos cinco codecs a 400 kbit/s. Título de cada painel: tipo do quadro, tamanho e PSNR-Y daquele quadro.</figcaption></figure>
+<figure><img src="figuras/v1_passo1_rapido.png" alt="Quadro 50 do trecho rápido na referência e nos cinco codecs"><figcaption><b>Figura 8b.</b> Trecho rápido, quadro 50. No H.261 os blocos ficam visíveis já na imagem inteira, em especial no cabelo e nos rostos.</figcaption></figure>
+<figure><img src="figuras/v2_grade_quadros.png" alt="Primeiro quadro I, P e B de cada codec no trecho médio"><figcaption><b>Figura 8c.</b> Trecho médio (V2): primeiro quadro I, P e B de cada codec, gerado pela Célula 7 no Colab.</figcaption></figure>
+<div class="txt"><h3>Passo 2. Detalhe ampliado</h3></div>
+<figure><img src="figuras/v1_passo2_lento.png" alt="Rosto e monitores ampliados no trecho lento, com grade 8x8"><figcaption><b>Figura 9a.</b> Trecho lento: região do rosto e dos monitores, ampliada sem suavização, com a grade de blocos 8×8 em amarelo. PSNR-Y da região: 29,5 (H.261), 31,0 (H.263), 32,5 (Baseline), 35,8 (Main) e 35,7 dB (H.265).</figcaption></figure>
+<figure><img src="figuras/v1_passo2_rapido.png" alt="Rosto e monitor ampliados no trecho rápido, com grade 8x8"><figcaption><b>Figura 9b.</b> Trecho rápido: rosto em movimento ao lado do monitor. PSNR-Y da região: 28,4, 30,8, 34,3, 35,4 e 34,5 dB.</figcaption></figure>
+<div class="txt"><h3>Passo 3. Tipos de quadro do mesmo codec</h3></div>
+<figure><img src="figuras/v1_passo3_lento.png" alt="Quadros I, P e B do H.264 Main e quadros P, I, P do H.261 no trecho lento"><figcaption><b>Figura 10a.</b> Trecho lento. Em cima, H.264 Main: I (19,1 kB, 41,0 dB), P (4,5 kB, 38,0 dB) e B (0,22 kB, 37,0 dB). Embaixo, H.261 em volta de um quadro I: P (1,36 kB, 30,4 dB), I (11,9 kB, 33,4 dB), P (0,66 kB, 32,2 dB).</figcaption></figure>
+<figure><img src="figuras/v1_passo3_rapido.png" alt="Quadros I, P e B do H.264 Main e quadros P, I, P do H.261 no trecho rápido"><figcaption><b>Figura 10b.</b> Trecho rápido. H.264 Main: I (17,7 kB, 40,8 dB), P (4,3 kB, 38,2 dB), B (0,33 kB, 36,5 dB). H.261: P (1,74 kB, 28,6 dB), I (8,5 kB, 31,0 dB), P (1,50 kB, 29,1 dB).</figcaption></figure>
+<div class="txt"><h3>Passo 4. Vídeos e pulsação de qualidade</h3>
+<p>Cada vídeo mostra, lado a lado, a referência, o H.261 e o H.265 a 400 kbit/s, em tamanho original (CIF) e em câmera lenta (0,5×).</p></div>
+<figure><video src="videos/comparacao_lento.mp4" controls loop muted playsinline preload="metadata"></video><figcaption><b>Vídeo 1.</b> Trecho lento: referência | H.261 | H.265.</figcaption></figure>
+<figure><video src="videos/comparacao_rapido.mp4" controls loop muted playsinline preload="metadata"></video><figcaption><b>Vídeo 2.</b> Trecho rápido: referência | H.261 | H.265.</figcaption></figure>
+<figure><img src="figuras/f7_psnr_quadro_a_quadro.png" alt="PSNR quadro a quadro do H.261 e do H.265 nos trechos lento e rápido"><figcaption><b>Figura 11.</b> PSNR-Y quadro a quadro, H.261 × H.265, a 400 kbit/s. Triângulos marcam os quadros I.</figcaption></figure>
+</section>
+
+<section id="perguntas" class="txt">
+<h2>6. Respostas às perguntas</h2>
+<div class="q"><h3>1. Artefatos de bloco e borrões</h3>
+<p>No <b>H.261</b> e no <b>H.263</b> aparecem blocos 8×8 bem marcados, alinhados com a grade amarela, além de manchas de cor por bloco (crominância) no rosto e "mosquito noise" em volta dos aros dos óculos e da borda do monitor (Figuras 9a e 9b). No trecho rápido, o H.261 mostra blocos inteiros com cor errada no rosto. O <b>H.264</b> e o <b>H.265</b> têm filtro de desbloqueio: os blocos somem e o defeito vira uma leve perda de textura, visível no cabelo e na camiseta. O pior é o H.261 e o melhor é o H.265, a mesma ordem do PSNR médio da Tabela 3. Na região ampliada, porém, H.264 Main e H.265 empatam (35,8 e 35,7 dB no trecho lento), e o Main fica à frente no rápido (35,4 contra 34,5 dB).</p></div>
+<div class="q"><h3>2. Diferença entre quadros I, P e B</h3>
+<p>No H.264 Main, o quadro I custa de 3 a 5 vezes um P e de 15 a 70 vezes um B (Tabela 5), mas a diferença de qualidade é de só 3 a 4 dB: 41,0, 38,0 e 37,0 dB no trecho lento (Figura 10a). Na ampliação, o I é um pouco mais nítido no cabelo e nas bordas; entre P e B a diferença quase não se vê. Ou seja, a diferença de tamanho é muito maior que a de qualidade. No H.261 a situação é outra: o I tem 11,9 kB e ainda é visivelmente bloqueado (33,4 dB), e os P seguintes logo voltam a degradar.</p></div>
+<div class="q"><h3>3. Pulsação de qualidade</h3>
+<p>Sim, no H.261 e no H.263. O PSNR sobe, em média, 2,8 a 2,9 dB (H.261) e 2,5 dB (H.263) a cada quadro I, que chega a cada 12 quadros, e depois cai até o próximo (Figura 11). Nos vídeos em câmera lenta isso aparece como uma imagem que "limpa" e volta a borrar de forma periódica, mais visível no trecho rápido, em que os quadros P degradam mais depressa. No H.264 e no H.265 há só um quadro I no meio do trecho (quadro 60), que causa um único salto, e nenhum quadro I por detecção de cena. O que se vê neles é uma oscilação menor entre P e B, com desvio padrão do PSNR de 1,0 a 1,5 dB, contra 2,4 a 2,7 dB do H.261.</p></div>
+<div class="q"><h3>4. Movimento e qualidade</h3>
+<p>Comparando os dois trechos do V1, que têm a mesma cena, a qualidade cai quando o movimento aumenta: a 400 kbit/s, o PSNR caiu 1,5 dB no H.261, 1,4 dB no H.263, 0,8 a 0,9 dB no H.264 e 1,2 dB no H.265 (Tabela 3). Com QP constante, o custo aparece no tamanho: os arquivos do trecho rápido ficaram de 25% a 36% maiores (Tabela 4), e o quadro B do H.264 Main passou de 0,21 para 0,30 kB. Nas partes que se mexem (rosto e mãos), o H.261 mostra blocos deslocados e trechos que demoram a ser atualizados; o H.264 e o H.265 mostram principalmente perda de nitidez (Figuras 8b e 9b). O trecho médio, apesar de ter mais movimento que o lento, teve o maior PSNR, porque a imagem do V2 é mais lisa e já tinha sido comprimida pelo WhatsApp.</p></div>
+<div class="q"><h3>5. PSNR versus percepção</h3>
+<p>Na maioria dos casos a ordem do PSNR coincide com a percepção. Há, porém, exceções: no trecho médio com QP constante, H.264 Baseline, H.264 Main e H.265 têm o mesmo PSNR (40,8 dB) com taxas de 296, 237 e 205 kbit/s. E no trecho rápido o H.263 fica só 2,1 dB acima do H.261, mas visualmente a diferença é grande, porque os blocos coloridos do H.261 chamam muito mais atenção. Também comparamos vídeos diferentes: o V2 tem PSNR mais alto por ser mais simples, não por estar "melhor". O PSNR mede o erro pixel a pixel e não leva em conta a estrutura da imagem nem a sensibilidade do olho: um bloco visível e um borrão suave podem ter o mesmo PSNR. Métricas como SSIM ou VMAF representam melhor a percepção.</p></div>
+<div class="q"><h3>6. Qualidade a uma mesma taxa</h3>
+<p>A comparação a 400 kbit/s não é totalmente justa. O H.261 e o H.263 usaram de 61% a 72% mais bits que o alvo (Figura 4), enquanto o H.264 e o H.265 ficaram entre −14% e +3%. Mesmo com essa vantagem, os codecs antigos perderam, o que só reforça a conclusão, mas a diferença real é maior do que a medida. Para uma comparação justa seria preciso: limitar a taxa nos codificadores antigos (<code>-maxrate</code> e <code>-bufsize</code>) ou usar duas passagens; ou codificar cada codec com vários QPs e comparar as curvas taxa × PSNR (BD-rate) em taxas iguais.</p></div>
+<div class="q"><h3>7. Aplicação prática</h3>
+<p>Para <b>videoconferência de baixa taxa</b>, o H.264 Baseline: ficou dentro do alvo, deu 35 a 42 dB e não usa quadros B, que obrigariam a esperar um quadro futuro e aumentariam o atraso. Para <b>armazenamento de qualidade</b>, o H.265: melhor PSNR em todos os trechos e arquivos de 2,6 a 3,4 vezes menores que os do H.261, com QP constante. O ganho de 5 a 7 dB a 400 kbit/s (um erro médio quadrático de 3 a 5 vezes menor) e o fim dos artefatos de bloco justificam o tempo de codificação de 7 a 9 vezes maior, que é pago uma única vez. H.261 e H.263 só fazem sentido para compatibilidade com sistemas antigos.</p></div>
+</section>
+
+<section id="limites" class="txt">
+<h2>7. Limitações</h2>
+<ul>
+<li>Taxa fora do alvo no H.261 e no H.263, o que favorece esses codecs na comparação a 400 kbit/s (Pergunta 6).</li>
+<li>O trecho médio é de outro vídeo (V2), de outra câmera, já comprimido pelo WhatsApp e com outro conteúdo. Por isso, as comparações de movimento mais confiáveis são entre os trechos lento e rápido, que são da mesma cena.</li>
+<li>Os valores do trecho médio vêm da execução no Colab, sem as correções de <code>-ss</code> e proporção (que não afetavam esse arquivo).</li>
+<li>O PSNR das regiões ampliadas é calculado sobre a luminância convertida de RGB e pode diferir um pouco do PSNR-Y do FFmpeg.</li>
+<li>Cada medida vem de uma única execução de 4 s; os tempos de codificação são aproximados.</li>
+</ul>
+</section>
+
+<section id="conclusao" class="txt">
+<h2>8. Conclusões</h2>
+<ol>
+<li>A cada geração, os codificadores preveem melhor um quadro a partir dos outros: o H.265 teve de 5 a 7 dB a mais que o H.261 a 400 kbit/s e arquivos de 2,6 a 3,4 vezes menores com QP constante.</li>
+<li>A estrutura do GOP pesa muito: o GOP fixo de 12 gasta de 30% a 43% dos bits em quadros I e causa a pulsação de qualidade. GOP longo e quadros B (de 0,1 a 0,6 kB) liberam bits para a qualidade.</li>
+<li>Mais movimento exige mais bits: no mesmo vídeo, o trecho rápido custou de 25% a 36% mais bits com QP constante, ou perdeu de 0,8 a 1,5 dB com taxa fixa.</li>
+<li>O PSNR ordena bem os codecs, mas não mede a percepção: os blocos do H.261 incomodam mais do que a diferença em dB sugere.</li>
+</ol>
+</section>
+
+<section id="arquivos" class="txt">
+<h2>Arquivos do repositório</h2>
+<ul>
+<li><code>index.html</code>: este relatório.</li>
+<li><code>notebooks/lab7_roteiro_completo.ipynb</code>: notebook do roteiro com as células de análise visual (Passos 1 a 4), o experimento com vários trechos e as correções de <code>-ss</code> e proporção.</li>
+<li><code>notebooks/colab_v1_laboratorio_executado.ipynb</code> e <code>colab_v2_corredor_executado.ipynb</code>: execuções originais no Colab.</li>
+<li><code>codigo/pipeline.py</code>: reproduz as Células 2 a 5 para um trecho. <code>codigo/figuras.py</code> e <code>codigo/visual.py</code> geram as figuras e os vídeos.</li>
+<li><code>dados/</code>: resultados em CSV e JSON (tipo, tamanho e PSNR de cada quadro). <code>figuras/</code> e <code>videos/</code>: figuras e vídeos do relatório.</li>
+</ul>
+<pre>python3 codigo/pipeline.py 00050.MTS 00:00:01 4 lento dados/out_lento
+python3 codigo/pipeline.py 00050.MTS 00:00:35 4 rapido dados/out_rapido</pre>
+<p class="cap" style="margin-bottom:64px">Ferramentas: FFmpeg 6, libx264, libx265, Python 3 com NumPy, pandas, OpenCV e Matplotlib.</p>
+</section>
+</div>
+</body>
+</html>
